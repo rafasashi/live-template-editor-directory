@@ -485,7 +485,7 @@ class LTPLE_Directory {
 
 	public function get_directory_links($directory){
 
-		$key = 'ltple_directory_links_' . $directory->ID;
+		$key = 'ltple_directory_links_' . $directory->ID . '_' . substr(md5($this->parent->urls->profile),0,8); // dev and live servers can share the database
 
 		$links = get_transient($key);
 
