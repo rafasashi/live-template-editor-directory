@@ -462,16 +462,72 @@ class LTPLE_Directory {
 		}
 	}
 	
-	public function get_directory_users($directory) {
-	
-		$directory_users = array();
-				
+	/**
+	 * Url of a member: own primary domain when there is one, profile page otherwise
+	 */
+
+	public function get_member_url($user_id){
+
+		if( !empty($this->parent->domains) && method_exists($this->parent->domains,'get_primary_domain') ){
+
+			if( $domain = $this->parent->domains->get_primary_domain($user_id,'object') ){
+
+				return trailingslashit($this->parent->domains->get_primary_domain($user_id));
+			}
+		}
+
+		return $this->parent->urls->profile . $user_id . '/';
+	}
+
+	/**
+	 * Name and url of every member, printed in the page for visitors and crawlers without javascript
+	 */
+
+	public function get_directory_links($directory){
+
+		$key = 'ltple_directory_links_' . $directory->ID;
+
+		$links = get_transient($key);
+
+		if( !is_array($links) ){
+
+			$links = array();
+
+			$q = new WP_User_Query( $this->get_directory_args($directory,-1,false) );
+
+			foreach( $q->get_results() as $user ){
+
+				$name = ucfirst(trim(wp_strip_all_tags(html_entity_decode(get_user_meta($user->ID,'nickname',true),ENT_QUOTES,'UTF-8'))));
+
+				if( !empty($name) ){
+
+					$links[] = array(
+
+						'name' 	=> $name,
+						'url' 	=> $this->get_member_url($user->ID),
+					);
+				}
+			}
+
+			usort($links,function($a,$b){
+
+				return strnatcasecmp($a['name'],$b['name']);
+			});
+
+			set_transient($key,$links,6 * HOUR_IN_SECONDS);
+		}
+
+		return $links;
+	}
+
+	public function get_directory_args($directory,$number,$filtered=true){
+
 		// set query arguments
 		
 		$args = array(
 		
 			'fields'		=> 'all',
-			'number'		=> $this->per_page,
+			'number'		=> $number,
 			'paged'			=> ( get_query_var( 'paged' ) ) ? get_query_var( 'paged' ) : ( !empty($_GET['page']) ? intval($_GET['page']) : 1 ),
 		);
 		
@@ -484,7 +540,7 @@ class LTPLE_Directory {
 		
 		// search filter
 		
-		if( !empty($_GET['s']) ){
+		if( $filtered && !empty($_GET['s']) ){
 			
 			$args['search'] = '*' . $_GET['s'] . '*';
 			//$args['search_columns'] = array( 'user_nicename' );
@@ -553,7 +609,7 @@ class LTPLE_Directory {
 		
 		// filter request
 		
-		if( !empty($_GET['filter']) ){
+		if( $filtered && !empty($_GET['filter']) ){
 			
 			parse_str($_GET['filter'],$filter);
 			
@@ -594,7 +650,14 @@ class LTPLE_Directory {
 			++$mq;
 		}
 
-		$q = new WP_User_Query( $args );		
+		return $args;
+	}
+
+	public function get_directory_users($directory) {
+	
+		$directory_users = array();
+
+		$q = new WP_User_Query( $this->get_directory_args($directory,$this->per_page) );
 		
 		if( $users = $q->get_results() ){
 
@@ -605,7 +668,7 @@ class LTPLE_Directory {
 					$user->description 	= ( isset($user_meta['description'][0]) ? wp_trim_words($user_meta['description'][0],15) : '' );
 					$user->avatar 		= $this->parent->image->get_avatar_url($user->ID);
 					$user->banner 		= $this->parent->image->get_banner_url($user->ID);
-					$user->profile 		= $this->parent->urls->profile . $user->ID . '/';
+					$user->profile 		= $this->get_member_url($user->ID);
 					$user->url 			= ( !empty($user->user_url) ? $user->user_url : '' );
 					
 					$directory_users[] = $user;

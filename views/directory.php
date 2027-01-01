@@ -109,6 +109,26 @@
 								$echo		= true,
 								$pageSize	= $ltple->directory->per_page
 							);	
+
+							// plain list of the members
+
+							if( $links = $ltple->directory->get_directory_links($post) ){
+
+								echo'<nav class="directory-links" aria-label="' . esc_attr($post->post_title) . '" style="padding:30px 20px;background:#fff;border-top:1px solid #ddd;">';
+
+									echo'<h1 style="font-size:20px;margin:0 0 15px;">' . esc_html(sprintf(__('All %1$s (%2$s)','live-template-editor-directory'),$post->post_title,number_format_i18n(count($links)))) . '</h1>';
+
+									echo'<ul style="list-style:none;margin:0;padding:0;columns:220px;column-gap:25px;">';
+
+										foreach( $links as $link ){
+
+											echo'<li style="padding:4px 0;break-inside:avoid;"><a href="' . esc_url($link['url']) . '">' . esc_html($link['name']) . '</a></li>';
+										}
+
+									echo'</ul>';
+
+								echo'</nav>';
+							}
 						}
 					
 					echo'</div>';
