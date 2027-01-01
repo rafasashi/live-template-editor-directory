@@ -2,6 +2,8 @@
 	
 	$ltple = LTPLE_Client::instance();
 
+	$links = get_post_meta($post->ID,'directory_form',true) ? $ltple->directory->get_directory_links($post) : array();
+
 	echo get_header();
 
 		include($ltple->views . '/navbar.php');
@@ -47,9 +49,19 @@
 								}
 							}
 								
+							if( !empty($links) ){
+
+								echo'<li role="presentation"><a href="#directory-links">' . esc_html(sprintf(__('ALL (%s)','live-template-editor-directory'),number_format_i18n(count($links)))) . '</a></li>';
+							}
+
 						echo'</ul>';
 					
 						echo'<style>
+
+							#content.library-content {
+
+								overflow-y:auto !important; /* the list is under the cards */
+							}
 						
 							table {
 						
@@ -112,9 +124,9 @@
 
 							// plain list of the members
 
-							if( $links = $ltple->directory->get_directory_links($post) ){
+							if( !empty($links) ){
 
-								echo'<nav class="directory-links" aria-label="' . esc_attr($post->post_title) . '" style="padding:30px 20px;background:#fff;border-top:1px solid #ddd;">';
+								echo'<nav id="directory-links" class="directory-links" aria-label="' . esc_attr($post->post_title) . '" style="padding:30px 20px;background:#fff;border-top:1px solid #ddd;">';
 
 									echo'<h1 style="font-size:20px;margin:0 0 15px;">' . esc_html(sprintf(__('All %1$s (%2$s)','live-template-editor-directory'),$post->post_title,number_format_i18n(count($links)))) . '</h1>';
 
